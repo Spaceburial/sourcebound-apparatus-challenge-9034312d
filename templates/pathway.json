@@ -1,0 +1,8 @@
+{
+  "name": "biological_mechanism_pathway",
+  "inherits": "schematic.json",
+  "zone_order": ["extracellular", "membrane", "cytoplasm", "nucleus", "胞外", "膜", "胞内", "核内"],
+  "zone_colors": ["#F7FAFC", "#F1F5F9", "#F8FAF7", "#FAF8FC"],
+  "compartment_stroke": "#A5B0BF",
+  "export": {"pdf": true, "png": true, "png_dpi": 200}
+}
