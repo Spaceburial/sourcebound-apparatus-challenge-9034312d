@@ -1,0 +1,10 @@
+{
+  "case_id": "示例-chart-001",
+  "example": true,
+  "synthetic_data": true,
+  "task": "示例：用虚构 CSV 数据生成柱状图并保留表、列、行映射。不是实验结果或正式测评案例。",
+  "output_contract": ["editable_source", "exports", "preview", "data_map", "annotation_check", "evidence", "verification", "status"],
+  "materials": [
+    {"name": "example_results.csv", "text": "Group,Response (%)\nControl,10\nTreatment,25\n"}
+  ]
+}
