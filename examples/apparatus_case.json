@@ -1,0 +1,13 @@
+{
+  "case_id": "示例-apparatus-001",
+  "example": true,
+  "workorder": "apparatus_and_technical_route",
+  "task": "示例：根据给定方法文字生成装置、步骤与技术路线。本输入为虚构最小示例，不是正式测评案例。",
+  "output_contract": ["editable_source", "exports", "preview", "parts", "pipes", "steps", "stages", "data_map", "evidence", "verification", "change_log", "status"],
+  "materials": [
+    {
+      "name": "method",
+      "text": "Components include Feed tank, Pump, Reactor, Separator, Waste collector.\nWater flows from Feed tank to Pump.\nWater flows from Pump to Reactor.\nProduct flows from Reactor to Separator.\nWaste drains from Separator to Waste collector.\nRecycle returns from Separator to Reactor.\n1. Load Feed tank with water.\n2. Start Pump.\n3. Collect Product from Separator.\nStage 1: Preparation. Objective: Prepare feed. Method: Load Feed tank with water. Output: Prepared feed. Milestone: Feed ready.\nStage 2: Reaction. Objective: React feed. Method: Start Pump. Output: Product. Milestone: Product available."
+    }
+  ]
+}
