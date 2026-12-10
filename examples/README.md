@@ -14,7 +14,7 @@ python3 run.py --case examples/apparatus_case.json --out /tmp/sourcebound-appara
 
 ```bash
 python3 run.py --case examples/apparatus_case.json \
-  --graph examples/apparatus_graph.json --out /tmp/sourcebound-apparatus-reviewed
+  --graph examples/apparatus_graph.json --out /tmp/sourcebound-apparatus-reviewed --reviewed
 ```
 
 示意输出包括：
