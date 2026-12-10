@@ -541,6 +541,29 @@ def normalize_apparatus(raw: dict[str, Any], bundle: dict[str, Any]) -> tuple[di
     return graph, issues, uncertainty, evidence_rows
 
 
+def _source_number(value: Any) -> int | None:
+    text = str(value).strip()
+    if text.isdigit():
+        return int(text)
+    chinese = {"一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+    return chinese.get(text)
+
+
+def _source_units(text: str) -> list[str]:
+    """Keep structured stage/step lines intact; split ordinary prose into exact source sentences."""
+    units: list[str] = []
+    for line in str(text).splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        structured = re.match(r"^(?:(?:step|步骤)?\s*\d+[.):：]|(?:stage|phase|阶段)\s*(?:\d+|[一二两三四五六七八九十]+)|第\s*(?:\d+|[一二两三四五六七八九十]+)\s*阶段)", line, re.I)
+        if structured:
+            units.append(line)
+        else:
+            units.extend(piece.strip() for piece in re.split(r"(?<=[。！？!?])|(?<=[.])\s+", line) if piece.strip())
+    return units
+
+
 def auto_apparatus(bundle: dict[str, Any]) -> dict[str, Any]:
     """Conservative draft from explicit lists, arrows and numbered source lines only."""
     structured = raw_apparatus_from_case(bundle)
@@ -558,6 +581,7 @@ def auto_apparatus(bundle: dict[str, Any]) -> dict[str, Any]:
 
     def add_part(label: str, ev: dict[str, Any]) -> None:
         label = label.strip(" \t,.;:!?()[]{}")
+        label = re.sub(r"^(?:a|an|the)\s+", "", label, flags=re.I).strip()
         key = normalize_text(label)
         if not label or key in seen_parts or len(label) > 100:
             return
@@ -567,30 +591,30 @@ def auto_apparatus(bundle: dict[str, Any]) -> dict[str, Any]:
         part_lookup[key] = part_id
 
     for segment in bundle.get("segments", []):
-        for line in str(segment.get("text") or "").splitlines():
+        for line in _source_units(str(segment.get("text") or "")):
             quote = line.strip()
             if not quote:
                 continue
             ev = evidence(segment, quote)
-            step_match = re.match(r"^(?:step\s*)?(\d+)[.):：]\s*(.+)$", quote, re.I)
-            stage_match = re.match(r"^(?:stage|phase|阶段)\s*(\d+)\s*[:：-]\s*(.+)$", quote, re.I)
+            step_match = re.match(r"^(?:(?:step|步骤)\s*)?(\d+)[.):：]\s*(.+)$", quote, re.I)
+            stage_match = re.match(r"^(?:(?:stage|phase|阶段)\s*(\d+|[一二两三四五六七八九十]+)|第\s*(\d+|[一二两三四五六七八九十]+)\s*阶段)\s*[:：-]\s*(.+)$", quote, re.I)
             if stage_match:
-                body = stage_match.group(2).strip()
-                marker = r"(?:Objective|Method|Output|Milestone|目标|方法|产出|里程碑)"
-                label = re.split(rf"\.\s*(?={marker}\s*[:：])", body, maxsplit=1, flags=re.I)[0].strip()
-                stage = {"id": f"stage{len(stages) + 1}", "no": int(stage_match.group(1)), "name": label, "evidence": ev}
-                for match in re.finditer(rf"({marker})\s*[:：]\s*(.*?)(?=\.\s*{marker}\s*[:：]|$)", body, re.I):
+                body = stage_match.group(3).strip()
+                marker = r"(?:Objective|Method|Output|Milestone|研究目标|研究方法|研究结果|预期结果|目标|方法|产出|里程碑)"
+                label = re.split(rf"[.。]\s*(?={marker}\s*[:：])", body, maxsplit=1, flags=re.I)[0].strip()
+                stage = {"id": f"stage{len(stages) + 1}", "no": _source_number(stage_match.group(1) or stage_match.group(2)), "name": label, "evidence": ev}
+                for match in re.finditer(rf"({marker})\s*[:：]\s*(.*?)(?=[.。]\s*{marker}\s*[:：]|$)", body, re.I):
                     key = normalize_text(match.group(1))
-                    field = "objective" if key in {"objective", "目标"} else "methods" if key in {"method", "方法"} else "outputs" if key in {"output", "产出"} else "milestone"
+                    field = "objective" if key in {"objective", "目标", "研究目标"} else "methods" if key in {"method", "方法", "研究方法"} else "outputs" if key in {"output", "产出", "研究结果", "预期结果"} else "milestone"
                     stage[field] = match.group(2).strip().rstrip(".。")
                 stages.append(stage)
                 continue
             if step_match:
-                steps.append({"id": f"step{len(steps) + 1}", "no": int(step_match.group(1)), "text": step_match.group(2).strip(), "evidence": ev})
+                steps.append({"id": f"step{len(steps) + 1}", "no": _source_number(step_match.group(1)), "text": step_match.group(2).strip(), "evidence": ev})
                 continue
-            list_match = re.search(r"(?:components|parts|equipment|apparatus)\s+(?:include|includes|consist of|comprises)\s+(.+)|(?:装置|部件)(?:包括|包含|为|是)[:：]?\s*(.+)", quote, re.I)
+            list_match = re.search(r"(?:components|parts|equipment|apparatus|setup)\s+(?:include|includes|consists? of|comprises?)\s+(.+)|(?:实验)?(?:装置|部件|设备|系统)(?:包括|包含|为|是)[:：]?\s*(.+)|(?:实验)?(?:装置|设备|系统)由(.+?)组成", quote, re.I)
             if list_match:
-                values = list_match.group(1) or list_match.group(2)
+                values = next((group for group in list_match.groups() if group is not None), "")
                 for label in re.split(r"\s*(?:,|、|\band\b|及|和)\s*", values.rstrip(".。")):
                     add_part(label, ev)
             flow_match = re.match(r"^(?P<medium>[A-Za-z][A-Za-z0-9 _-]{0,39}?)\s+(?P<verb>flows?|drains?|returns?|is\s+pumped)\s+from\s+(?P<src>.+?)\s+to\s+(?P<dst>.+?)[.]?$", quote, re.I)
