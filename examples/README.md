@@ -25,4 +25,12 @@ python3 run.py --case examples/apparatus_case.json \
 - `render_info.json`、`verification.json`、`export_report.json`、`change_log.json`；
 - `probe.json` 与镜像所有示例 contract 字段的 `result.json`。
 
+`chart_case.json` 是另一组虚构 CSV 数据，可演示完整图表 scaffold 与逐单元格映射：
+
+```bash
+python3 chart_scaffold.py --case examples/chart_case.json --out /tmp/sourcebound-chart-work/graph.json --reviewed
+python3 run.py --case examples/chart_case.json --graph /tmp/sourcebound-chart-work/graph.json \
+  --out /tmp/sourcebound-chart-reviewed --reviewed
+```
+
 正常本地环境中，审核示例应完成真实 PDF 和 200 dpi PNG 导出。若导出器或字体不可用，应读取实际降级记录；不得把进程退出或文件扩展名当作科学完成证据。修改示例时必须同步更新原始材料和审核 graph，再完整重跑。
