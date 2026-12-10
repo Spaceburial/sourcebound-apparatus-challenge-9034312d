@@ -1,0 +1,8 @@
+{
+  "name": "source_value_chart",
+  "canvas": {"width": 1200, "height": 800, "background": "#FFFFFF"},
+  "typography": {"title_size": 28, "axis_size": 19, "tick_size": 14, "value_size": 12, "legend_size": 15},
+  "layout": {"left": 110, "right": 55, "top": 95, "bottom": 105, "legend_width": 230},
+  "palette": ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#F0E442", "#000000", "#894B9F", "#6D737E"],
+  "export": {"pdf": true, "png": true, "png_dpi": 200}
+}
