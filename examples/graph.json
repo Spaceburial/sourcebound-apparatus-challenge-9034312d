@@ -1,0 +1,14 @@
+{
+  "kind": "concept",
+  "title": "示例：来源约束关系图",
+  "extraction": "agent_reviewed",
+  "nodes": [
+    {"id": "a", "label": "KinaseA", "evidence": {"source": "example_text", "page": 1, "quote": "KinaseA activates ProteinB."}},
+    {"id": "b", "label": "ProteinB", "evidence": {"source": "example_text", "page": 1, "quote": "KinaseA activates ProteinB."}},
+    {"id": "c", "label": "ReceptorC", "evidence": {"source": "example_text", "page": 1, "quote": "ProteinB inhibits ReceptorC."}}
+  ],
+  "edges": [
+    {"src": "a", "dst": "b", "kind": "activate", "label": "activates", "evidence": {"source": "example_text", "page": 1, "quote": "KinaseA activates ProteinB."}},
+    {"src": "b", "dst": "c", "kind": "inhibit", "label": "inhibits", "evidence": {"source": "example_text", "page": 1, "quote": "ProteinB inhibits ReceptorC."}}
+  ]
+}
