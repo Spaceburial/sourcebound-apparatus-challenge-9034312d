@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Structured one-case result; original output_contract fields are additionally mirrored at root",
+  "type": "object",
+  "required": ["case_id", "parse", "case_status", "artifact", "evidence", "sources", "verification", "change_log", "missing_information", "uncertainty", "summary"],
+  "properties": {
+    "case_id": {"type": "string"},
+    "parse": {"type": "object", "required": ["status", "notes"], "properties": {"status": {"enum": ["ok", "partial", "failed"]}, "notes": {"type": "array", "items": {"type": "string"}}}},
+    "case_status": {"enum": ["complete", "incomplete", "blocked", "failed"]},
+    "artifact": {"type": "object", "required": ["editable_source", "exports", "preview"]},
+    "evidence": {"type": "array", "items": {"type": "object"}},
+    "sources": {"type": "array", "items": {"type": "object"}},
+    "verification": {"type": "array", "items": {"type": "object", "required": ["check", "result"]}},
+    "change_log": {"type": "array", "items": {"type": "object"}},
+    "missing_information": {"type": "array", "items": {"type": "object", "required": ["field", "reason"]}},
+    "uncertainty": {"type": "array", "items": {"type": "string"}},
+    "summary": {"type": ["object", "string"]}
+  },
+  "additionalProperties": true
+}
