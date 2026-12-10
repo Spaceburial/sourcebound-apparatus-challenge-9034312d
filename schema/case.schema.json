@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tolerant single-case input guide; actual output_contract is authoritative",
+  "type": "object",
+  "required": ["case_id", "output_contract"],
+  "properties": {
+    "case_id": {"type": "string"},
+    "id": {"type": "string"},
+    "task": {"type": ["string", "object"]},
+    "workorder": {"type": "string"},
+    "output_contract": {"description": "Object, field list, or JSON schema supplied by the actual case; all its keys are mirrored into result.json."},
+    "materials": {"description": "Local paths or inline text/table records. Also accepts material, sources, files, inputs, data and documented aliases."},
+    "graph": {"$ref": "graph.schema.json"},
+    "font_family": {"type": "string"},
+    "export": {"type": "object"}
+  },
+  "additionalProperties": true
+}
