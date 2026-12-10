@@ -1,0 +1,7 @@
+{
+  "canvas": {"default_width": 1400, "minimum_height": 600, "maximum_height": 2400},
+  "layout": {"rank_gap_px": 45, "part_gap_px": 34, "orthogonal_stub_px": 26, "minimum_corner_px": 8, "route_lane_order": ["objective", "methods", "outputs"]},
+  "flow_encoding": {"material": "solid arrow", "recycle": "dashed arrow", "waste": "dash-dot arrow", "energy": "long-dash arrow", "information": "dotted arrow"},
+  "exports": {"editable": "svg", "required": ["svg", "pdf", "png"], "default_png_dpi": 200},
+  "note": "Template values are layout defaults only; scientific content and directions come from actual case sources."
+}
