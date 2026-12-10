@@ -365,6 +365,50 @@ def _contract_declared_types(bundle: dict[str, Any], field: str) -> set[str]:
     return set(declared) if isinstance(declared, list) else {declared} if isinstance(declared, str) else set()
 
 
+def _specific_task_text(bundle: dict[str, Any]) -> str:
+    """Use the case-specific request, not the generic downloaded task.md, for mode arbitration."""
+    case = bundle.get("case", {})
+    value = next((case.get(key) for key in ("task", "instruction", "prompt", "description") if case.get(key) is not None), "")
+    if isinstance(value, dict):
+        value = " ".join(str(value.get(key, "")) for key in ("instruction", "task", "prompt", "description", "text"))
+    return str(value)
+
+
+def _supplied_kind(path_value: str | None) -> str | None:
+    if not path_value:
+        return None
+    try:
+        value = read_json(Path(path_value).expanduser().resolve())
+        return normalize_text(value.get("kind") or value.get("workorder")) if isinstance(value, dict) else None
+    except Exception:
+        return None
+
+
+def _isolated_chart_requested(bundle: dict[str, Any], args: argparse.Namespace) -> bool:
+    """Route real chart/source-edit work to the validated chart engine despite a generic workorder."""
+    explicit = normalize_text(args.workorder)
+    supplied_kind = _supplied_kind(args.graph)
+    case_graph = raw_case_graph(bundle)
+    kinds = [supplied_kind, normalize_text((case_graph or {}).get("kind") or (case_graph or {}).get("workorder"))]
+    if any(kind in {"chart", "edit"} for kind in kinds):
+        return True
+    if explicit in {"chart", "edit"}:
+        return True
+    if any(kind in APPARATUS_KINDS | {"pathway", "concept", "schematic"} for kind in kinds) or explicit in APPARATUS_KINDS | {"pathway", "concept", "schematic", "route", "process"}:
+        return False
+    task = _specific_task_text(bundle)
+    contract_keys = {_contract_key(field) for field in bundle.get("contract_fields", [])}
+    chart_contract = bool(contract_keys & {"series", "panels", "data_map", "annotation_check", "source_observations", "rendered_marks"})
+    chart_request = bool(re.search(r"\b(?:bar|line|scatter|box(?:plot)?|heatmap|chart|plot)\b|柱状图|折线图|散点图|箱线图|热图|数据图表|图表编辑", task, re.I))
+    edit_request = bool(re.search(r"\b(?:edit|modify|revise|recolou?r)\b.*\b(?:svg|figure|chart)\b|来源保留|编辑.*(?:SVG|图)", task, re.I))
+    has_svg = any(str(source.get("origin") or source.get("name") or "").lower().endswith(".svg") for source in bundle.get("sources", []))
+    if edit_request and (has_svg or case_graph is not None):
+        return True
+    if chart_request and (bundle.get("tables") or chart_contract or not re.search(r"装置|apparatus|技术路线|technical route", task, re.I)):
+        return True
+    return chart_contract and bool(bundle.get("tables"))
+
+
 def _derived_contract_kind(key: str) -> str | None:
     if key == "parse_status":
         return "parse_status"
@@ -496,6 +540,9 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     _ACTIVE.clear()
     bundle = load_case(args.case)
+    if _isolated_chart_requested(bundle, args):
+        from chart_run import main as chart_main
+        return chart_main(argv)
     _ACTIVE.update({"out": out, "bundle": bundle})
     previous_draft = None
     previous_draft_path = out / "graph.draft.json"
@@ -563,6 +610,9 @@ def main(argv: list[str] | None = None) -> int:
     if raw_for_build is not None and workorder and not raw_for_build.get("kind"):
         raw_for_build["kind"] = workorder
     raw_kind = normalize_text((raw_for_build or {}).get("kind") or (raw_for_build or {}).get("workorder"))
+    specific_task = _specific_task_text(bundle)
+    if raw_for_build is None and re.search(r"\b(?:pathway|mechanism|signaling|signalling)\b|机制图|信号通路|生物机制", specific_task, re.I) and not re.search(r"装置|apparatus|技术路线|technical route", specific_task, re.I):
+        workorder = "pathway"
     apparatus_mode = raw_kind in APPARATUS_KINDS | {"apparatus_and_technical_route", "technical_route"} or (workorder in APPARATUS_KINDS and raw_kind not in {"chart", "pathway", "concept", "edit"})
     if apparatus_mode:
         graph, graph_issues, uncertainty, evidence_rows = build_apparatus_graph(bundle, raw_for_build, workorder if workorder in APPARATUS_KINDS else None)
