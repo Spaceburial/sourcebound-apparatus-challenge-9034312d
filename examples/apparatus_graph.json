@@ -1,0 +1,29 @@
+{
+  "case_id": "示例-apparatus-001",
+  "kind": "apparatus",
+  "title": "Synthetic apparatus and route example",
+  "extraction": "agent_reviewed",
+  "parts": [
+    {"id": "feed", "name": "Feed tank", "type": "reservoir", "evidence": {"source": "method", "page": 1, "quote": "Components include Feed tank, Pump, Reactor, Separator, Waste collector."}},
+    {"id": "pump", "name": "Pump", "type": "pump", "evidence": {"source": "method", "page": 1, "quote": "Components include Feed tank, Pump, Reactor, Separator, Waste collector."}},
+    {"id": "reactor", "name": "Reactor", "type": "reactor", "evidence": {"source": "method", "page": 1, "quote": "Components include Feed tank, Pump, Reactor, Separator, Waste collector."}},
+    {"id": "separator", "name": "Separator", "type": "separator", "evidence": {"source": "method", "page": 1, "quote": "Components include Feed tank, Pump, Reactor, Separator, Waste collector."}},
+    {"id": "waste", "name": "Waste collector", "type": "outlet", "evidence": {"source": "method", "page": 1, "quote": "Components include Feed tank, Pump, Reactor, Separator, Waste collector."}}
+  ],
+  "pipes": [
+    {"id": "feed-pump", "from": "feed", "to": "pump", "medium": "Water", "kind": "material", "direction": "forward", "evidence": {"source": "method", "page": 1, "quote": "Water flows from Feed tank to Pump."}},
+    {"id": "pump-reactor", "from": "pump", "to": "reactor", "medium": "Water", "kind": "material", "direction": "forward", "evidence": {"source": "method", "page": 1, "quote": "Water flows from Pump to Reactor."}},
+    {"id": "reactor-separator", "from": "reactor", "to": "separator", "medium": "Product", "kind": "material", "direction": "forward", "evidence": {"source": "method", "page": 1, "quote": "Product flows from Reactor to Separator."}},
+    {"id": "separator-waste", "from": "separator", "to": "waste", "medium": "Waste", "kind": "waste", "direction": "forward", "evidence": {"source": "method", "page": 1, "quote": "Waste drains from Separator to Waste collector."}},
+    {"id": "separator-reactor", "from": "separator", "to": "reactor", "medium": "Recycle", "kind": "recycle", "direction": "forward", "evidence": {"source": "method", "page": 1, "quote": "Recycle returns from Separator to Reactor."}}
+  ],
+  "steps": [
+    {"id": "s1", "text": "Load Feed tank with water", "evidence": {"source": "method", "page": 1, "quote": "1. Load Feed tank with water."}},
+    {"id": "s2", "text": "Start Pump", "evidence": {"source": "method", "page": 1, "quote": "2. Start Pump."}},
+    {"id": "s3", "text": "Collect Product from Separator", "evidence": {"source": "method", "page": 1, "quote": "3. Collect Product from Separator."}}
+  ],
+  "stages": [
+    {"id": "preparation", "label": "Preparation", "objective": "Prepare feed", "methods": ["Load Feed tank with water"], "outputs": ["Prepared feed"], "milestone": "Feed ready", "evidence": {"source": "method", "page": 1, "quote": "Stage 1: Preparation. Objective: Prepare feed. Method: Load Feed tank with water. Output: Prepared feed. Milestone: Feed ready."}},
+    {"id": "reaction", "label": "Reaction", "objective": "React feed", "methods": ["Start Pump"], "outputs": ["Product"], "milestone": "Product available", "evidence": {"source": "method", "page": 1, "quote": "Stage 2: Reaction. Objective: React feed. Method: Start Pump. Output: Product. Milestone: Product available."}}
+  ]
+}
