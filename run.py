@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent
-GENERATED_FILENAMES = ("result.json", "probe.json", "materials.json", "brief.json", "graph.json", "graph.draft.json", "render_info.json", "entities.json", "relations.json", "edges.json", "aliases.json", "legend_encoding.json", "evidence.json", "data_map.json", "verification.json", "sources.json", "source_index.json", "change_log.json", "export_report.json", "annotation_check.json", "parts.json", "pipes.json", "steps.json", "stages.json", "figure.svg", "figure.pdf", "figure.png", "figure.eps", "figure.tiff", "figure.tif")
+GENERATED_FILENAMES = ("result.json", "probe.json", "materials.json", "brief.json", "graph.json", "graph.draft.json", "render_info.json", "entities.json", "relations.json", "edges.json", "aliases.json", "legend_encoding.json", "evidence.json", "data_map.json", "verification.json", "sources.json", "source_index.json", "change_log.json", "export_report.json", "annotation_check.json", "review_checklist.json", "parts.json", "pipes.json", "steps.json", "stages.json", "figure.svg", "figure.pdf", "figure.png", "figure.eps", "figure.tiff", "figure.tif")
 _ACTIVE: dict[str, Any] = {}
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -263,8 +263,37 @@ def validate_result_contract(result: dict[str, Any], bundle: dict[str, Any], out
 
 
 def normalize_workorder(value: str | None) -> str | None:
-    mapping = {"schematic": "concept", "concept": "concept", "chart": "chart", "pathway": "pathway", "edit": "edit", "source_value_chart": "chart", "biological_mechanism_pathway": "pathway", "apparatus_and_technical_route": "apparatus", "technical_route": "route", "technical-route": "route", "procedure": "process", "editable_relationship_schematic": None}
-    return mapping.get(value, value) if value else None
+    mapping = {"schematic": "concept", "concept": "concept", "chart": "chart", "pathway": "pathway", "edit": "edit", "source_value_chart": "chart", "biological_mechanism_pathway": "pathway", "apparatus_and_technical_route": "apparatus", "apparatus_and_route": "apparatus", "experimental_apparatus": "apparatus", "experimental_setup": "apparatus", "technical_route": "route", "technical-route": "route", "technical_roadmap": "route", "technology_route": "route", "procedure": "process", "experimental_procedure": "process", "editable_relationship_schematic": None}
+    normalized = mapping.get(value, value) if value else None
+    key = normalize_text(value)
+    if normalized not in {"chart", "pathway", "concept", "edit"}:
+        if "apparatus" in key or "experimental_setup" in key:
+            return "apparatus"
+        if "technical" in key and ("route" in key or "roadmap" in key):
+            return "route"
+        if "procedure" in key and normalized not in APPARATUS_KINDS:
+            return "process"
+    return normalized
+
+
+def infer_apparatus_workorder(bundle: dict[str, Any], declared: str | None) -> str | None:
+    """Honor explicit non-apparatus modes; recover apparatus intent from actual task/contract otherwise."""
+    normalized = normalize_workorder(declared)
+    if normalized in {"chart", "pathway", "concept", "edit"}:
+        return normalized
+    if declared and normalized not in APPARATUS_KINDS:
+        return normalized
+    if normalized in APPARATUS_KINDS:
+        return normalized
+    task = normalize_text(bundle.get("task"))
+    if any(term in task for term in ("实验装置", "装置图", "技术路线", "仪器连接", "管路连接", "experimental apparatus", "apparatus diagram", "experimental setup", "technical route", "tubing diagram")):
+        return "apparatus"
+    fields = {normalize_text(field) for field in bundle.get("contract_fields", [])}
+    if fields & {"parts", "pipes", "interfaces", "stages", "apparatus", "technical_route"}:
+        return "apparatus"
+    if "steps" in fields and fields & {"connections", "flow_paths", "procedure", "route"}:
+        return "apparatus"
+    return normalized
 
 
 def raw_case_graph(bundle: dict[str, Any]) -> dict[str, Any] | None:
@@ -279,7 +308,7 @@ def supplied_graph_path(path_value: str, bundle: dict[str, Any]) -> Path:
     return existing if existing.is_file() else (Path(bundle["case_dir"]) / path).resolve()
 
 
-def read_supplied_graph(path_value: str | None, bundle: dict[str, Any]) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+def read_supplied_graph(path_value: str | None, bundle: dict[str, Any], reviewed: bool = False) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
     if not path_value:
         return None, []
     path = supplied_graph_path(path_value, bundle)
@@ -289,6 +318,12 @@ def read_supplied_graph(path_value: str | None, bundle: dict[str, Any]) -> tuple
             raise ValueError("graph root must be a JSON object")
         if value.get("case_id") is not None and str(value["case_id"]) != str(bundle.get("case_id")):
             raise ValueError(f"graph case_id {value['case_id']!r} does not match active case {bundle.get('case_id')!r}")
+        if reviewed:
+            value = dict(value)
+            value["extraction"] = "agent_reviewed"
+            metadata = dict(value.get("metadata") or {})
+            metadata["extraction"] = "agent_reviewed"
+            value["metadata"] = metadata
         try:
             import jsonschema  # type: ignore
             schema = read_json(ROOT / "schema" / "graph.schema.json")
@@ -453,6 +488,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--case", required=True, help="one case.json; never a multi-case batch")
     parser.add_argument("--out", required=True, help="case output directory, normally /app/output")
     parser.add_argument("--graph", help="optional agent-reviewed graph JSON conforming to schema/graph.schema.json")
+    parser.add_argument("--reviewed", action="store_true", help="declare that native source coverage review is complete; requires --graph or a matching /app/work/graph.json")
     parser.add_argument("--workorder", choices=("schematic", "chart", "pathway", "apparatus", "route", "process", "edit"), help="override workorder inference")
     args = parser.parse_args(argv)
     started = time.monotonic()
@@ -479,7 +515,10 @@ def main(argv: list[str] | None = None) -> int:
                 graph_argument = str(default_reviewed)
         except Exception:
             graph_argument = None
-    raw_graph, supplied_errors = read_supplied_graph(graph_argument, bundle)
+    if args.reviewed and not graph_argument:
+        raw_graph, supplied_errors = None, [missing("graph", "--reviewed requires --graph or a case-matching /app/work/graph.json after native source review")]
+    else:
+        raw_graph, supplied_errors = read_supplied_graph(graph_argument, bundle, reviewed=args.reviewed)
 
     # Resolve and read every declared input before touching any known old output.
     protected_paths = {Path(args.case).resolve()}
@@ -504,7 +543,7 @@ def main(argv: list[str] | None = None) -> int:
     dump_json(out / "sources.json", source_manifest(bundle))
     dump_json(out / "source_index.json", materials_manifest(bundle))
     result["missing_information"].extend(supplied_errors)
-    workorder = normalize_workorder(args.workorder or bundle.get("case", {}).get("workorder"))
+    workorder = infer_apparatus_workorder(bundle, args.workorder or bundle.get("case", {}).get("workorder"))
     export_requirements, export_issues = requested_exports(bundle, raw_graph or raw_case_graph(bundle))
     result["missing_information"].extend(export_issues)
     brief = {
@@ -707,6 +746,13 @@ def main(argv: list[str] | None = None) -> int:
     result["uncertainty"].extend(render_info.get("warnings", []))
     result["uncertainty"] = list(dict.fromkeys(str(item) for item in result["uncertainty"]))
     result["summary"] = {"workorder": graph.get("kind"), "entities": len(graph.get("nodes", [])), "relations": len(graph.get("edges", [])), "parts": len(graph.get("parts", [])), "pipes": len(graph.get("pipes", [])), "steps": len(graph.get("steps", [])), "stages": len(graph.get("stages", [])), "pipe_endpoint_closure": 1.0 if graph.get("pipes") and all((out / "figure.svg").is_file() for _ in [0]) and not any(check["check"] == "pipe endpoints close over declared parts and named interfaces" and check["result"] != "pass" for check in verification) else 0.0 if graph.get("pipes") else None, "series": len(graph.get("series", [])), "data_points": sum(len(item.get("rows", [])) for item in graph.get("series", [])), "editable_svg": (out / "figure.svg").is_file(), "pdf": (out / "figure.pdf").is_file(), "png": (out / "figure.png").is_file(), "visual_encodings": len(graph.get("encodings", [])), "transmembrane_entities": sum(bool(node.get("transmembrane")) for node in graph.get("nodes", [])), "elapsed_seconds": round(time.monotonic() - started, 3)}
+    review_pending = extraction in {"conservative_patterns", "automatic"}
+    checklist_elements = []
+    for element_type, key, label_key in (("part", "parts", "label"), ("pipe", "pipes", "medium"), ("step", "steps", "text"), ("stage", "stages", "label"), ("node", "nodes", "label"), ("edge", "edges", "label")):
+        for item in graph.get(key, []):
+            label = item.get(label_key) or item.get("name") or item.get("relation") or item.get("kind") or item.get("id")
+            checklist_elements.append({"element_type": element_type, "id": item.get("id"), "label": label, "evidence": item.get("evidence"), "source_supported": bool((item.get("evidence") or {}).get("valid"))})
+    dump_json(out / "review_checklist.json", {"case_id": bundle["case_id"], "review_status": "pending_native_review" if review_pending else "native_review_declared_or_structured", "instruction": "Compare every element and every requested output_contract field with the original sources; correct graph.json, then rerun with --reviewed." if review_pending else "Review declared; inspect the deterministic draft diff and final verification.", "second_pass": "python3 /skills/weekly-skill/run.py --case /input/case.json --out /app/output --graph /app/work/graph.json --reviewed" if review_pending else None, "elements": checklist_elements, "output_contract_fields": bundle.get("contract_fields", []), "missing_information": result["missing_information"], "uncertainty": result["uncertainty"]})
     dump_json(out / "verification.json", verification)
     dump_json(out / "sources.json", result["sources"])
     dump_json(out / "change_log.json", result["change_log"])
