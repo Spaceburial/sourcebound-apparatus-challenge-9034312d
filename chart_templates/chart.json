@@ -1,0 +1,29 @@
+{
+  "name": "publication-default",
+  "units": "SVG user units; 96 units/in for PDF conversion",
+  "typography": {
+    "title_size": 28,
+    "panel_title_size": 19,
+    "axis_size": 18,
+    "tick_size": 14,
+    "legend_size": 15,
+    "value_size": 12,
+    "annotation_size": 14
+  },
+  "layout": {
+    "left": 32,
+    "right": 32,
+    "top": 102,
+    "bottom": 42,
+    "panel_gap_x": 42,
+    "panel_gap_y": 48,
+    "axis_left": 105,
+    "axis_bottom": 112,
+    "panel_right": 22,
+    "panel_title": 52,
+    "legend_width": 190
+  },
+  "palette": ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#4B5563", "#7A5195"],
+  "palette_source": "Okabe-Ito color-vision-deficiency-safe categorical palette with one supplemental neutral",
+  "background": "#FFFFFF"
+}
