@@ -18,10 +18,10 @@ python3 run.py --case /input/case.json --out /app/output
 mkdir -p /app/work
 cp /app/output/graph.json /app/work/graph.json
 # Agent 对照原源逐项审核 /app/work/graph.json 后：
-python3 run.py --case /input/case.json --out /app/output --graph /app/work/graph.json
+python3 run.py --case /input/case.json --out /app/output --graph /app/work/graph.json --reviewed
 ```
 
-第一遍尽早保存 `probe.json`、材料清单、草稿和诚实部分结果。第二遍保留原始 `graph.draft.json`，记录基线 SHA-256 与部件、管路、步骤、阶段的新增/删除/修改 ID。若漏写 `--graph`，只自动读取 `case_id` 与当前案例一致的 `/app/work/graph.json`。每次只处理一个案例；进程退出码为 0 不代表科学任务完成，必须读取 `case_status` 和 `verification`。
+第一遍尽早保存 `probe.json`、材料清单、草稿、`review_checklist.json` 和诚实部分结果。第二遍保留原始 `graph.draft.json`，记录基线 SHA-256 与部件、管路、步骤、阶段的新增/删除/修改 ID；`--reviewed` 是 Agent 完成来源覆盖审核后的声明，程序会同步审核 provenance 并继续执行全部 Schema、证据和图面检查。若漏写 `--graph`，只自动读取 `case_id` 与当前案例一致的 `/app/work/graph.json`。每次只处理一个案例；进程退出码为 0 不代表科学任务完成，必须读取 `case_status` 和 `verification`。
 
 ## 输入与动态输出契约
 
@@ -84,6 +84,7 @@ python3 run.py --case /input/case.json --out /app/output --graph /app/work/graph
 | `data_map.json` / `evidence.json` | 科学元素/接口到 SVG 与来源的正向映射 |
 | `materials.json` / `sources.json` / `source_index.json` | 原材料、页/段/表、版本与 SHA-256 |
 | `render_info.json` / `verification.json` / `export_report.json` | 实际几何、逐项检查、导出方法与目标 |
+| `review_checklist.json` | 首遍待审核元素、证据、contract 覆盖和第二遍命令 |
 | `change_log.json` / `result.json` | 审核差异、修改原因、动态 contract、状态与限制 |
 | `probe.json` | 实际运行库、命令和中文字体，不含凭据 |
 
@@ -99,7 +100,7 @@ python3 run.py --case /input/case.json --out /app/output --graph /app/work/graph
 
 ```bash
 python3 run.py --case examples/apparatus_case.json --out /tmp/apparatus-draft
-python3 run.py --case examples/apparatus_case.json --graph examples/apparatus_graph.json --out /tmp/apparatus-reviewed
+python3 run.py --case examples/apparatus_case.json --graph examples/apparatus_graph.json --out /tmp/apparatus-reviewed --reviewed
 python3 check_pack.py .
 ```
 
