@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "figure_type": "apparatus",
+  "title": "Synthetic nitrogen reaction and condensation train",
+  "subtitle": "Example only · all scientific labels are bound to materials.txt",
+  "language": "en",
+  "canvas": {"width": 1600, "height": 1000, "margin": 48, "auto_expand": true},
+  "nodes": [
+    {"id": "n2", "label": "Cylinder N2-1", "type": "gas_cylinder", "order": 0, "interfaces": [{"id": "out", "side": "right"}], "source": {"source_id": "src001", "page": 1, "line": 2, "quote": "Nitrogen flows from cylinder N2-1 through valve V-1 into reactor R-1."}},
+    {"id": "v1", "label": "Valve V-1", "type": "valve", "order": 0, "interfaces": [{"id": "in", "side": "left"}, {"id": "out", "side": "right"}], "source": {"source_id": "src001", "page": 1, "line": 2, "quote": "Nitrogen flows from cylinder N2-1 through valve V-1 into reactor R-1."}},
+    {"id": "r1", "label": "Reactor R-1", "type": "reactor", "specs": ["80 °C"], "order": 0, "interfaces": [{"id": "feed", "side": "left"}, {"id": "out", "side": "right"}], "source": {"source_id": "src001", "page": 1, "line": 3, "quote": "Reactor R-1 operates at 80 °C."}},
+    {"id": "c1", "label": "Condenser C-1", "type": "condenser", "order": 0, "interfaces": [{"id": "feed", "side": "left", "offset": 0.25}, {"id": "cooling_in", "side": "left", "offset": 0.75}, {"id": "condensate", "side": "right", "offset": 0.35}, {"id": "offgas", "side": "right", "offset": 0.7}, {"id": "cooling_out", "side": "bottom", "offset": 0.5}], "source": {"source_id": "src001", "page": 1, "line": 4, "quote": "The outlet of reactor R-1 feeds condenser C-1."}},
+    {"id": "d1", "label": "Receiver D-1", "type": "receiver", "order": 0, "interfaces": [{"id": "in", "side": "left"}], "source": {"source_id": "src001", "page": 1, "line": 5, "quote": "Condensate from condenser C-1 drains into receiver D-1."}},
+    {"id": "w1", "label": "Scrubber W-1", "type": "waste_scrubber", "order": 1, "interfaces": [{"id": "in", "side": "left"}], "source": {"source_id": "src001", "page": 1, "line": 6, "quote": "Off-gas from condenser C-1 flows to scrubber W-1 for waste treatment."}},
+    {"id": "b1", "label": "Reservoir B-1", "type": "reservoir", "order": 1, "interfaces": [{"id": "out", "side": "right", "offset": 0.3}, {"id": "return", "side": "right", "offset": 0.75}], "source": {"source_id": "src001", "page": 1, "line": 9, "quote": "Reservoir B-1 supplies cooling water to pump P-1."}},
+    {"id": "p1", "label": "Pump P-1", "type": "pump", "order": 1, "interfaces": [{"id": "in", "side": "left"}, {"id": "out", "side": "right"}], "source": {"source_id": "src001", "page": 1, "line": 7, "quote": "Cooling water is pumped by pump P-1 into condenser C-1."}}
+  ],
+  "edges": [
+    {"id": "e_n2_v1", "from": {"node": "n2", "interface": "out"}, "to": {"node": "v1", "interface": "in"}, "kind": "material", "medium": "Nitrogen", "source": {"source_id": "src001", "page": 1, "line": 2, "quote": "Nitrogen flows from cylinder N2-1 through valve V-1 into reactor R-1."}},
+    {"id": "e_v1_r1", "from": {"node": "v1", "interface": "out"}, "to": {"node": "r1", "interface": "feed"}, "kind": "material", "medium": "Nitrogen", "source": {"source_id": "src001", "page": 1, "line": 2, "quote": "Nitrogen flows from cylinder N2-1 through valve V-1 into reactor R-1."}},
+    {"id": "e_r1_c1", "from": {"node": "r1", "interface": "out"}, "to": {"node": "c1", "interface": "feed"}, "kind": "material", "label": "Reactor outlet", "source": {"source_id": "src001", "page": 1, "line": 4, "quote": "The outlet of reactor R-1 feeds condenser C-1."}},
+    {"id": "e_c1_d1", "from": {"node": "c1", "interface": "condensate"}, "to": {"node": "d1", "interface": "in"}, "kind": "material", "medium": "Condensate", "source": {"source_id": "src001", "page": 1, "line": 5, "quote": "Condensate from condenser C-1 drains into receiver D-1."}},
+    {"id": "e_c1_w1", "from": {"node": "c1", "interface": "offgas"}, "to": {"node": "w1", "interface": "in"}, "kind": "waste", "medium": "Off-gas", "source": {"source_id": "src001", "page": 1, "line": 6, "quote": "Off-gas from condenser C-1 flows to scrubber W-1 for waste treatment."}},
+    {"id": "e_b1_p1", "from": {"node": "b1", "interface": "out"}, "to": {"node": "p1", "interface": "in"}, "kind": "material", "medium": "Cooling water", "source": {"source_id": "src001", "page": 1, "line": 9, "quote": "Reservoir B-1 supplies cooling water to pump P-1."}},
+    {"id": "e_p1_c1", "from": {"node": "p1", "interface": "out"}, "to": {"node": "c1", "interface": "cooling_in"}, "kind": "material", "medium": "Cooling water", "source": {"source_id": "src001", "page": 1, "line": 7, "quote": "Cooling water is pumped by pump P-1 into condenser C-1."}},
+    {"id": "e_c1_b1", "from": {"node": "c1", "interface": "cooling_out"}, "to": {"node": "b1", "interface": "return"}, "kind": "recycle", "medium": "Cooling water", "route": "bottom", "source": {"source_id": "src001", "page": 1, "line": 8, "quote": "Cooling water returns from condenser C-1 to reservoir B-1 for recycle."}}
+  ],
+  "steps": [
+    {"id": "s1", "text": "Open valve V-1.", "part_ids": ["v1"], "source": {"source_id": "src001", "page": 1, "line": 10, "quote": "Procedure: open valve V-1; heat reactor R-1 to 80 °C; collect condensate in receiver D-1."}},
+    {"id": "s2", "text": "Heat reactor R-1 to 80 °C.", "part_ids": ["r1"], "source": {"source_id": "src001", "page": 1, "line": 10, "quote": "Procedure: open valve V-1; heat reactor R-1 to 80 °C; collect condensate in receiver D-1."}},
+    {"id": "s3", "text": "Collect condensate in receiver D-1.", "part_ids": ["d1"], "source": {"source_id": "src001", "page": 1, "line": 10, "quote": "Procedure: open valve V-1; heat reactor R-1 to 80 °C; collect condensate in receiver D-1."}}
+  ],
+  "omissions": [],
+  "uncertainty": [{"kind": "scope", "message": "Synthetic example only; schematic symbols are not engineering-scale drawings."}]
+}

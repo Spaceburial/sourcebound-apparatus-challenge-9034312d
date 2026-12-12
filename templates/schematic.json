@@ -1,8 +1,0 @@
-{
-  "name": "source_bound_schematic",
-  "canvas": {"width": 1200, "height": 800, "background": "#FFFFFF"},
-  "typography": {"title_size": 28, "label_size": 20, "edge_label_size": 15, "legend_size": 15},
-  "layout": {"margin": 60, "node_padding_x": 18, "node_text_max_width": 210, "node_min_width": 110, "node_max_width": 246, "node_min_height": 58},
-  "colors": {"ink": "#172033", "muted": "#526078", "edge": "#34445C", "gene": "#DCEAFF", "protein": "#D8F2EC", "complex": "#EAE0F5", "cell": "#FFF0D5", "compartment": "#EDF0F4", "entity": "#E5EDF8"},
-  "export": {"pdf": true, "png": true, "png_dpi": 200}
-}

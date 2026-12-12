@@ -1,0 +1,15 @@
+{
+  "case_id": "synthetic-apparatus-01",
+  "figure_ir": "apparatus.ir.json",
+  "output_contract": {
+    "editable_source": {"type": "string", "required": true},
+    "svg": {"type": "string", "required": true},
+    "exports": {"type": "array", "required": true},
+    "preview": {"type": "string", "required": true},
+    "element_sources": {"type": "array", "required": true},
+    "data_mapping": {"type": "array", "required": true},
+    "verification": {"type": "array", "required": true},
+    "change_log": {"type": "array", "required": true},
+    "uncertainty": {"type": "array", "required": false}
+  }
+}

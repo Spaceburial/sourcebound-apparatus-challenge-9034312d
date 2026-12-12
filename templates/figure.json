@@ -1,0 +1,6 @@
+{
+  "palette": "colorblind-safe blue/teal/orange/purple with redundant line semantics",
+  "stroke": {"material": "solid teal arrow", "energy": "solid orange arrow", "signal": "dashed blue arrow", "waste": "solid brown arrow to explicit outlet", "recycle": "dashed purple arrow on dedicated bus", "inferred": "dashed grey"},
+  "canvas": {"default_width": 1600, "default_height": 1000, "background": "#FFFFFF", "png_dpi": 160},
+  "editability": {"text": "SVG text", "element_identity": "data-id", "layers": ["background", "zones", "swimlanes", "edges", "nodes", "procedure", "legend"], "true_source": "intermediate.json"}
+}

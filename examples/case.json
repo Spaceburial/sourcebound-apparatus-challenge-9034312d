@@ -1,9 +1,0 @@
-{
-  "case_id": "示例-concept-001",
-  "example": true,
-  "task": "示例：根据两句明确机制描述生成关系图。本输入为虚构最小示例，不是正式测评案例。",
-  "output_contract": ["editable_source", "exports", "preview", "evidence", "verification", "change_log", "status"],
-  "materials": [
-    {"name": "example_text", "text": "KinaseA activates ProteinB. ProteinB inhibits ReceptorC."}
-  ]
-}

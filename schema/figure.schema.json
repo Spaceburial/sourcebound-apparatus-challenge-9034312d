@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/2020-12/schema",
+  "title": "Source-bound apparatus and technical-route IR",
+  "type": "object",
+  "required": ["figure_type", "title", "nodes", "edges"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0"},
+    "figure_type": {"enum": ["apparatus", "route", "workflow", "mechanism", "hybrid"]},
+    "title": {"type": "string", "minLength": 1},
+    "subtitle": {"type": "string"},
+    "language": {"type": "string", "default": "zh-CN"},
+    "font": {"type": "string", "description": "Optional existing font file; substitution is recorded."},
+    "canvas": {
+      "type": "object",
+      "properties": {
+        "width": {"type": "number", "minimum": 400},
+        "height": {"type": "number", "minimum": 300},
+        "margin": {"type": "number", "minimum": 16},
+        "background": {"type": "string"},
+        "auto_expand": {"type": "boolean", "default": true}
+      }
+    },
+    "nodes": {"type": "array", "items": {"$ref": "#/$defs/node"}},
+    "edges": {"type": "array", "items": {"$ref": "#/$defs/edge"}},
+    "steps": {"type": "array", "items": {"$ref": "#/$defs/step"}},
+    "stages": {"type": "array", "items": {"$ref": "#/$defs/stage"}},
+    "lanes": {"type": "array", "items": {"$ref": "#/$defs/lane"}},
+    "zones": {"type": "array", "items": {"$ref": "#/$defs/zone"}},
+    "omissions": {"type": "array", "items": {"type": "object", "required": ["name", "reason"]}},
+    "uncertainty": {"type": "array", "items": {"type": "object"}}
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": ["source_id", "quote"],
+      "properties": {
+        "source_id": {"type": "string", "pattern": "^src[0-9]+$"},
+        "page": {"type": ["integer", "string"]},
+        "line": {"type": ["integer", "string"]},
+        "section": {"type": "string"},
+        "field": {"type": "string"},
+        "quote": {"type": "string", "minLength": 1}
+      }
+    },
+    "interface": {
+      "type": "object",
+      "required": ["id", "side"],
+      "properties": {
+        "id": {"type": "string"},
+        "side": {"enum": ["left", "right", "top", "bottom"]},
+        "offset": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.5},
+        "kind": {"type": "string"}
+      }
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "label", "type", "source"],
+      "properties": {
+        "id": {"type": "string"},
+        "label": {"type": "string"},
+        "type": {"type": "string"},
+        "specs": {"type": "array", "items": {"type": "string"}},
+        "interfaces": {"type": "array", "items": {"$ref": "#/$defs/interface"}},
+        "stage": {"type": ["string", "null"]},
+        "lane": {"type": ["string", "null"]},
+        "zone": {"type": ["string", "null"]},
+        "order": {"type": "number"},
+        "rank": {"type": "integer"},
+        "step_no": {"type": ["integer", "string"]},
+        "standalone": {"type": "boolean", "default": false},
+        "certainty": {"enum": ["explicit", "inferred", "unspecified_spec"]},
+        "source": {"$ref": "#/$defs/source"},
+        "sources": {"type": "array", "items": {"$ref": "#/$defs/source"}}
+      }
+    },
+    "endpoint": {
+      "type": "object",
+      "required": ["node"],
+      "properties": {"node": {"type": "string"}, "interface": {"type": ["string", "null"]}}
+    },
+    "edge": {
+      "type": "object",
+      "required": ["id", "from", "to", "kind", "source"],
+      "properties": {
+        "id": {"type": "string"},
+        "from": {"$ref": "#/$defs/endpoint"},
+        "to": {"$ref": "#/$defs/endpoint"},
+        "kind": {"enum": ["material", "energy", "signal", "waste", "recycle", "sequence", "dependency", "branch", "loop", "activate", "inhibit", "bind", "modify", "transport"]},
+        "medium": {"type": "string"},
+        "label": {"type": "string"},
+        "conditions": {"type": "string"},
+        "condition": {"type": "string"},
+        "direction": {"enum": ["forward", "bidirectional"]},
+        "certainty": {"enum": ["explicit", "inferred"]},
+        "route": {"enum": ["auto", "top", "bottom"]},
+        "source": {"$ref": "#/$defs/source"},
+        "sources": {"type": "array", "items": {"$ref": "#/$defs/source"}}
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": ["id", "text", "source"],
+      "properties": {
+        "id": {"type": "string"}, "text": {"type": "string"}, "part_ids": {"type": "array", "items": {"type": "string"}},
+        "source_no": {"type": ["integer", "string"]}, "source": {"$ref": "#/$defs/source"}
+      }
+    },
+    "stage": {
+      "type": "object", "required": ["id", "label", "order"],
+      "properties": {"id": {"type": "string"}, "label": {"type": "string"}, "order": {"type": "integer"}, "milestone": {"type": "string"}, "derived_from": {"type": "array", "items": {"type": "string"}}, "source": {"$ref": "#/$defs/source"}}
+    },
+    "lane": {"type": "object", "required": ["id", "label", "order"], "properties": {"id": {"type": "string"}, "label": {"type": "string"}, "order": {"type": "integer"}}},
+    "zone": {"type": "object", "required": ["id", "label"], "properties": {"id": {"type": "string"}, "label": {"type": "string"}, "node_ids": {"type": "array", "items": {"type": "string"}}, "bounds": {"type": "object"}, "source": {"$ref": "#/$defs/source"}}}
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "case_id": "synthetic-route-02",
+  "figure_ir": "route.ir.json",
+  "output_contract": {
+    "editable_source": {"type": "string", "required": true},
+    "svg": {"type": "string", "required": true},
+    "exports": {"type": "array", "required": true},
+    "preview": {"type": "string", "required": true},
+    "element_sources": {"type": "array", "required": true},
+    "verification": {"type": "array", "required": true},
+    "steps": {"type": "array", "required": true}
+  }
+}

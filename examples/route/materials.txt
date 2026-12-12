@@ -1,0 +1,5 @@
+SYNTHETIC ROUTE EXAMPLE — not an official case and not experimental data.
+Stage 1 Preparation: Prepare catalyst C-2 using method M-2; output is activated catalyst A-2.
+Stage 2 Evaluation: Test catalyst A-2 with assay M-3; output is activity dataset D-2.
+Stage 3 Decision: If activity is below threshold T-2, return to catalyst preparation; otherwise proceed to validation.
+Stage 4 Validation: Validate catalyst A-2 using protocol M-4; milestone is validated candidate V-2.

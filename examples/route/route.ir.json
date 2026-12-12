@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "figure_type": "route",
+  "title": "Synthetic catalyst development technical route",
+  "subtitle": "Example only · stages × methods/outputs · conditional return loop",
+  "language": "en",
+  "canvas": {"width": 1600, "height": 1000, "margin": 48, "auto_expand": true},
+  "stages": [
+    {"id": "prepare", "label": "1 · Preparation", "order": 0, "derived_from": ["prep", "activated"]},
+    {"id": "evaluate", "label": "2 · Evaluation", "order": 1, "derived_from": ["assay", "dataset"]},
+    {"id": "decide", "label": "3 · Decision", "order": 2, "derived_from": ["decision"]},
+    {"id": "validate", "label": "4 · Validation", "order": 3, "milestone": "Validated candidate V-2", "derived_from": ["validation", "candidate"]}
+  ],
+  "lanes": [
+    {"id": "method", "label": "Methods / decisions", "order": 0},
+    {"id": "output", "label": "Outputs / milestones", "order": 1}
+  ],
+  "nodes": [
+    {"id": "prep", "label": "Prepare catalyst C-2", "type": "stage", "specs": ["Method M-2"], "stage": "prepare", "lane": "method", "order": 0, "step_no": 1, "source": {"source_id": "src001", "page": 1, "line": 2, "quote": "Stage 1 Preparation: Prepare catalyst C-2 using method M-2; output is activated catalyst A-2."}},
+    {"id": "activated", "label": "Activated catalyst A-2", "type": "output", "stage": "prepare", "lane": "output", "order": 0, "source": {"source_id": "src001", "page": 1, "line": 2, "quote": "Stage 1 Preparation: Prepare catalyst C-2 using method M-2; output is activated catalyst A-2."}},
+    {"id": "assay", "label": "Test catalyst A-2", "type": "stage", "specs": ["Assay M-3"], "stage": "evaluate", "lane": "method", "order": 0, "step_no": 2, "source": {"source_id": "src001", "page": 1, "line": 3, "quote": "Stage 2 Evaluation: Test catalyst A-2 with assay M-3; output is activity dataset D-2."}},
+    {"id": "dataset", "label": "Activity dataset D-2", "type": "output", "stage": "evaluate", "lane": "output", "order": 0, "source": {"source_id": "src001", "page": 1, "line": 3, "quote": "Stage 2 Evaluation: Test catalyst A-2 with assay M-3; output is activity dataset D-2."}},
+    {"id": "decision", "label": "Activity below threshold T-2?", "type": "decision", "stage": "decide", "lane": "method", "order": 0, "step_no": 3, "source": {"source_id": "src001", "page": 1, "line": 4, "quote": "Stage 3 Decision: If activity is below threshold T-2, return to catalyst preparation; otherwise proceed to validation."}},
+    {"id": "validation", "label": "Validate catalyst A-2", "type": "stage", "specs": ["Protocol M-4"], "stage": "validate", "lane": "method", "order": 0, "step_no": 4, "source": {"source_id": "src001", "page": 1, "line": 5, "quote": "Stage 4 Validation: Validate catalyst A-2 using protocol M-4; milestone is validated candidate V-2."}},
+    {"id": "candidate", "label": "Validated candidate V-2", "type": "milestone", "stage": "validate", "lane": "output", "order": 0, "source": {"source_id": "src001", "page": 1, "line": 5, "quote": "Stage 4 Validation: Validate catalyst A-2 using protocol M-4; milestone is validated candidate V-2."}}
+  ],
+  "edges": [
+    {"id": "r1", "from": {"node": "prep"}, "to": {"node": "activated"}, "kind": "dependency", "label": "Output", "source": {"source_id": "src001", "page": 1, "line": 2, "quote": "Stage 1 Preparation: Prepare catalyst C-2 using method M-2; output is activated catalyst A-2."}},
+    {"id": "r2", "from": {"node": "activated"}, "to": {"node": "assay"}, "kind": "sequence", "source": {"source_id": "src001", "page": 1, "line": 3, "quote": "Stage 2 Evaluation: Test catalyst A-2 with assay M-3; output is activity dataset D-2."}},
+    {"id": "r3", "from": {"node": "assay"}, "to": {"node": "dataset"}, "kind": "dependency", "label": "Output", "source": {"source_id": "src001", "page": 1, "line": 3, "quote": "Stage 2 Evaluation: Test catalyst A-2 with assay M-3; output is activity dataset D-2."}},
+    {"id": "r4", "from": {"node": "assay"}, "to": {"node": "decision"}, "kind": "sequence", "source": {"source_id": "src001", "page": 1, "line": 4, "quote": "Stage 3 Decision: If activity is below threshold T-2, return to catalyst preparation; otherwise proceed to validation."}},
+    {"id": "r5", "from": {"node": "decision"}, "to": {"node": "prep"}, "kind": "loop", "condition": "Below threshold T-2", "route": "bottom", "source": {"source_id": "src001", "page": 1, "line": 4, "quote": "Stage 3 Decision: If activity is below threshold T-2, return to catalyst preparation; otherwise proceed to validation."}},
+    {"id": "r6", "from": {"node": "decision"}, "to": {"node": "validation"}, "kind": "branch", "condition": "Otherwise", "source": {"source_id": "src001", "page": 1, "line": 4, "quote": "Stage 3 Decision: If activity is below threshold T-2, return to catalyst preparation; otherwise proceed to validation."}},
+    {"id": "r7", "from": {"node": "validation"}, "to": {"node": "candidate"}, "kind": "dependency", "label": "Milestone", "source": {"source_id": "src001", "page": 1, "line": 5, "quote": "Stage 4 Validation: Validate catalyst A-2 using protocol M-4; milestone is validated candidate V-2."}}
+  ],
+  "steps": [
+    {"id": "s1", "text": "Prepare catalyst C-2 using method M-2.", "part_ids": ["prep"], "source": {"source_id": "src001", "page": 1, "line": 2, "quote": "Stage 1 Preparation: Prepare catalyst C-2 using method M-2; output is activated catalyst A-2."}},
+    {"id": "s2", "text": "Test catalyst A-2 with assay M-3.", "part_ids": ["assay"], "source": {"source_id": "src001", "page": 1, "line": 3, "quote": "Stage 2 Evaluation: Test catalyst A-2 with assay M-3; output is activity dataset D-2."}},
+    {"id": "s3", "text": "Compare activity with threshold T-2 and follow the stated branch.", "part_ids": ["decision"], "source": {"source_id": "src001", "page": 1, "line": 4, "quote": "Stage 3 Decision: If activity is below threshold T-2, return to catalyst preparation; otherwise proceed to validation."}},
+    {"id": "s4", "text": "Validate catalyst A-2 using protocol M-4.", "part_ids": ["validation"], "source": {"source_id": "src001", "page": 1, "line": 5, "quote": "Stage 4 Validation: Validate catalyst A-2 using protocol M-4; milestone is validated candidate V-2."}}
+  ],
+  "omissions": [],
+  "uncertainty": [{"kind": "scope", "message": "Synthetic example only; no activity values or scientific performance are asserted."}]
+}

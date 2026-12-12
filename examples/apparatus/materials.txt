@@ -1,0 +1,10 @@
+SYNTHETIC EXAMPLE — not an official case and not experimental data.
+Experimental assembly S-01. Nitrogen flows from cylinder N2-1 through valve V-1 into reactor R-1.
+Reactor R-1 operates at 80 °C.
+The outlet of reactor R-1 feeds condenser C-1.
+Condensate from condenser C-1 drains into receiver D-1.
+Off-gas from condenser C-1 flows to scrubber W-1 for waste treatment.
+Cooling water is pumped by pump P-1 into condenser C-1.
+Cooling water returns from condenser C-1 to reservoir B-1 for recycle.
+Reservoir B-1 supplies cooling water to pump P-1.
+Procedure: open valve V-1; heat reactor R-1 to 80 °C; collect condensate in receiver D-1.

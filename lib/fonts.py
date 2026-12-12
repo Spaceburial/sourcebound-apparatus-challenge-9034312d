@@ -1,4 +1,5 @@
-"""Font discovery, CJK fallback, and real font-metric text measurement."""
+#!/usr/bin/env python3
+"""Font discovery and real font metrics for SVG layout."""
 from __future__ import annotations
 
 import re
@@ -7,161 +8,107 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+try:
+    from PIL import ImageFont
+except Exception:  # pragma: no cover - runtime fallback
+    ImageFont = None
 
-class FontManager:
-    def __init__(self, requested: str | None = None, needs_cjk: bool = False):
-        self.requested = requested or "DejaVu Sans"
-        self.substitutions: list[dict[str, str]] = []
-        self.warnings: list[str] = []
-        self.family, self.path = self._choose(self.requested, needs_cjk)
-        self._pil_fonts: dict[tuple[int, str], Any] = {}
 
-    @staticmethod
-    def _fc_list(query: str | None = None) -> list[tuple[str, str]]:
-        command = shutil.which("fc-list")
-        if not command:
-            return []
-        args = [command]
-        if query:
-            args.append(query)
-        args.extend(["-f", "%{file}\t%{family}\t%{style}\n"])
-        try:
-            proc = subprocess.run(args, capture_output=True, text=True, timeout=20, check=False)
-        except (OSError, subprocess.SubprocessError):
-            return []
-        rows = []
-        for line in proc.stdout.splitlines():
-            fields = line.split("\t")
-            if len(fields) >= 2 and Path(fields[0]).is_file():
-                rows.append((fields[0], fields[1].split(",")[0]))
-        return rows
-
-    @staticmethod
-    def _fc_match(family: str) -> tuple[str, str] | None:
-        command = shutil.which("fc-match")
-        if not command:
-            return None
-        try:
-            proc = subprocess.run([command, "-f", "%{file}\t%{family}\n", family], capture_output=True, text=True, timeout=10, check=False)
-            fields = proc.stdout.splitlines()[0].split("\t") if proc.stdout.strip() else []
-            if len(fields) >= 2 and Path(fields[0]).is_file():
-                return fields[1].split(",")[0], fields[0]
-        except (OSError, subprocess.SubprocessError, IndexError):
-            pass
-        return None
-
-    def _choose(self, requested: str, needs_cjk: bool) -> tuple[str, str]:
-        all_fonts = self._fc_list()
-        requested_hit = next(((path, family) for path, family in all_fonts if requested.casefold() in family.casefold()), None)
-        if requested_hit and (not needs_cjk or any(self.requested.casefold() in family.casefold() for _, family in self._fc_list(":lang=zh"))):
-            return requested_hit[1], requested_hit[0]
-        if requested_hit and not needs_cjk:
-            return requested_hit[1], requested_hit[0]
-        candidates = self._fc_list(":lang=zh") if needs_cjk else []
-        if candidates:
-            selected = candidates[0]
-            self.substitutions.append({"requested": requested, "selected": selected[1], "reason": "requested family unavailable or lacks required CJK coverage"})
-            return selected[1], selected[0]
-        match = self._fc_match("DejaVu Sans")
-        if match:
-            if match[0].casefold() != requested.casefold():
-                self.substitutions.append({"requested": requested, "selected": match[0], "reason": "metric-compatible fallback selected by fontconfig"})
-            if needs_cjk:
-                self.warnings.append("No fontconfig CJK font was found; native-agent review must check for missing glyphs.")
-            return match
-        for path in (Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), Path("/usr/share/fonts/dejavu/DejaVuSans.ttf")):
-            if path.is_file():
-                self.substitutions.append({"requested": requested, "selected": "DejaVu Sans", "reason": "fontconfig unavailable; known font path fallback"})
-                return "DejaVu Sans", str(path)
-        self.warnings.append("No usable font file discovered; SVG retains editable text with a generic sans-serif family.")
-        return "sans-serif", ""
-
-    def _font(self, size: int, variant: str = "normal") -> Any:
-        key = (int(size), variant)
-        if key in self._pil_fonts:
-            return self._pil_fonts[key]
-        try:
-            from PIL import ImageFont  # type: ignore
-            if self.path:
-                font = ImageFont.truetype(self.path, int(size))
-            else:
-                font = ImageFont.load_default()
-        except Exception:
-            font = None
-        self._pil_fonts[key] = font
-        return font
-
-    def measure(self, text: str, size: int = 22) -> float:
-        font = self._font(size)
-        if font is not None:
-            try:
-                return float(font.getlength(str(text)))
-            except (AttributeError, TypeError):
-                pass
-        return sum(1.0 if ord(char) > 0x2E7F else 0.56 for char in str(text)) * size
-
-    def wrap(self, text: str, max_width: float, size: int = 22) -> list[str]:
-        text = str(text).strip()
-        if not text:
-            return [""]
-        if self.measure(text, size) <= max_width:
-            return [text]
-        if re.search(r"\s", text):
-            tokens = re.findall(r"\S+\s*", text)
+def discover_font(language: str = "zh-CN", requested: str | None = None) -> dict[str, Any]:
+    notes = []
+    candidates = []
+    if requested:
+        requested_path = Path(requested)
+        if requested_path.is_file():
+            candidates.append(requested_path)
         else:
-            tokens = list(text)
+            notes.append(f"requested font not found: {requested}; metric-compatible fallback selected")
+    zh = language.lower().startswith("zh")
+    known = [
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    ] if zh else [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+    ]
+    candidates.extend(Path(item) for item in known)
+    executable = shutil.which("fc-list")
+    if executable:
+        command = [executable, ":lang=zh", "file"] if zh else [executable, "file"]
+        try:
+            result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=12, check=False)
+            if result.returncode == 0:
+                for line in result.stdout.decode("utf-8", errors="replace").splitlines():
+                    file_part = line.split(":", 1)[0].strip()
+                    if file_part:
+                        candidates.append(Path(file_part))
+        except Exception as exc:
+            notes.append(f"fc-list failed: {type(exc).__name__}: {exc}")
+    for candidate in candidates:
+        if candidate.is_file():
+            family = "Noto Sans CJK SC" if "NotoSansCJK" in candidate.name else ("DejaVu Sans" if "DejaVu" in candidate.name else candidate.stem)
+            if zh and not any(token in candidate.name for token in ("CJK", "Droid", "wqy", "Sung", "Song", "Hei")):
+                notes.append(f"no dedicated CJK font found; using {candidate.name}; CJK glyph coverage must be checked")
+            return {"path": str(candidate), "family": family, "status": "substituted" if notes else "ok", "notes": notes}
+    notes.append("no usable font file found; SVG uses generic sans-serif and widths are estimated")
+    return {"path": None, "family": "sans-serif", "status": "missing", "notes": notes}
+
+
+class FontMetrics:
+    def __init__(self, font: dict[str, Any], size: int = 24):
+        self.font = font
+        self.size = size
+        self._cache: dict[int, Any] = {}
+        self.pil_available = ImageFont is not None and bool(font.get("path"))
+
+    def _font(self, size: int) -> Any:
+        if size not in self._cache:
+            try:
+                self._cache[size] = ImageFont.truetype(font=self.font["path"], size=size)
+            except Exception:
+                self._cache[size] = ImageFont.load_default() if ImageFont else None
+        return self._cache[size]
+
+    def width(self, text: str, size: int | None = None) -> float:
+        actual_size = int(size or self.size)
+        if self.pil_available:
+            font = self._font(actual_size)
+            try:
+                return float(font.getlength(text))
+            except Exception:
+                pass
+        return sum(actual_size * (1.0 if ord(char) > 0x2E7F else 0.56) for char in text)
+
+    def wrap(self, text: str, max_width: float, size: int | None = None, max_lines: int = 4) -> tuple[list[str], bool]:
+        actual_size = int(size or self.size)
+        paragraphs = str(text).splitlines() or [""]
         lines: list[str] = []
-        current = ""
-        for token in tokens:
-            candidate = current + token
-            if current and self.measure(candidate.strip(), size) > max_width:
-                lines.append(current.strip())
-                current = token.lstrip()
-            else:
-                current = candidate
-        if current.strip():
-            lines.append(current.strip())
-        # Character-level repair for an unbroken token wider than the allowed box.
-        repaired: list[str] = []
-        for line in lines:
-            if self.measure(line, size) <= max_width:
-                repaired.append(line)
+        for paragraph in paragraphs:
+            if not paragraph:
+                lines.append("")
                 continue
-            chunk = ""
-            for char in line:
-                if chunk and self.measure(chunk + char, size) > max_width:
-                    repaired.append(chunk)
-                    chunk = char
+            tokens = re.findall(r"[A-Za-z0-9_./+%−–—-]+|\s+|.", paragraph, flags=re.UNICODE)
+            current = ""
+            for token in tokens:
+                if token.isspace() and not current:
+                    continue
+                candidate = current + token
+                if current and self.width(candidate, actual_size) > max_width:
+                    lines.append(current.rstrip())
+                    current = token.lstrip()
                 else:
-                    chunk += char
-            if chunk:
-                repaired.append(chunk)
-        return repaired or [text]
+                    current = candidate
+            if current or not lines:
+                lines.append(current.rstrip())
+        truncated = len(lines) > max_lines
+        if truncated:
+            lines = lines[:max_lines]
+            last = lines[-1]
+            while last and self.width(last + "…", actual_size) > max_width:
+                last = last[:-1]
+            lines[-1] = last + "…"
+        return lines, truncated
 
-    def report(self) -> dict[str, Any]:
-        return {"requested": self.requested, "selected_family": self.family, "font_file": self.path or None, "substitutions": self.substitutions, "warnings": self.warnings, "measurement": "PIL real font metrics" if self.path and self._pil_fonts else "font metrics available on demand"}
-
-
-def needs_cjk(graph: dict[str, Any], task: str = "") -> bool:
-    values = [graph.get("title", ""), task]
-    values.extend(node.get("label", "") for node in graph.get("nodes", []))
-    values.extend(edge.get("label", "") for edge in graph.get("edges", []))
-    values.extend(series.get("name", "") for series in graph.get("series", []))
-    values.extend(point.get("x", "") for series in graph.get("series", []) for point in series.get("rows", []))
-    values.extend(zone.get("label", "") if isinstance(zone, dict) else zone for zone in graph.get("zones", []))
-    values.extend(annotation.get("text", "") for annotation in graph.get("annotations", []))
-    values.extend(part.get("label", "") for part in graph.get("parts", []))
-    values.extend(part.get("type", "") for part in graph.get("parts", []))
-    values.extend(interface.get("label", "") for part in graph.get("parts", []) for interface in part.get("interfaces", []))
-    values.extend(pipe.get("medium", "") for pipe in graph.get("pipes", []))
-    values.extend(step.get("text", "") for step in graph.get("steps", []))
-    for stage in graph.get("stages", []):
-        values.append(stage.get("label", ""))
-        for field in ("objective", "methods", "outputs", "milestone"):
-            value = stage.get(field, "")
-            values.extend(value if isinstance(value, list) else [value])
-    for axis in graph.get("axes", {}).values():
-        if isinstance(axis, dict):
-            values.extend((axis.get("label", ""), axis.get("unit", "")))
-    values.extend(operation.get("value", "") for operation in graph.get("operations", []) if isinstance(operation, dict))
-    return any(re.search(r"[\u3400-\u9fff]", str(value)) for value in values)
+    def line_height(self, size: int | None = None) -> float:
+        return (size or self.size) * 1.28
